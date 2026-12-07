@@ -49,7 +49,7 @@ function renderResults(products) {
   resultsEl.innerHTML = products
     .map(
       (p, i) => `
-    <a class="product" href="${p.url}" target="_blank" title="${p.title}">
+    <a class="product" href="${p.url}" target="_blank" title="${(p.title || "").replace(/"/g, "&quot;")}">
       <div class="${rankClass(i)}">${i + 1}</div>
       ${p.image ? `<img class="thumb" src="${p.image}" alt="" />` : ""}
       <div class="info">
@@ -202,8 +202,19 @@ function scrapePage() {
       : null;
 
     // Title
-    const titleEl = item.querySelector("h2 span, .a-size-base-plus, .a-size-medium");
-    const title = titleEl ? titleEl.textContent.trim() : "";
+    // Amazon moved the title around (h2 aria-label, img alt), and a single
+    // combined selector returns the first match even if its text is empty,
+    // so try each source in order and take the first non-empty one.
+    const h2 = item.querySelector("h2");
+    const title = [
+      h2?.getAttribute("aria-label"),
+      h2?.textContent,
+      item.querySelector("[data-cy='title-recipe'] span")?.textContent,
+      item.querySelector(".a-size-medium, .a-size-base-plus")?.textContent,
+      item.querySelector("img.s-image")?.getAttribute("alt"),
+    ]
+      .map((t) => t?.trim())
+      .find(Boolean) || "";
 
     // URL — strip tracking params
     const linkEl = item.querySelector("h2 a, a.a-link-normal[href*='/dp/']");
